@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">澎湃OS 4 完美图标</string>
+    <string name="notification_channel_build">图标装配任务</string>
+    <string name="notification_channel_build_desc">显示图标资源增量同步、柔光玻璃渲染与打包进度</string>
+</resources>

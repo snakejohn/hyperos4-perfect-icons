@@ -1,0 +1,3 @@
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+-keep class com.hyperos4.perfecticons.data.model.** { *; }
+-dontwarn okhttp3.**

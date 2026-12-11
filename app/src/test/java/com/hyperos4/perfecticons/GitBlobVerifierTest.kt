@@ -80,5 +80,16 @@ class GitBlobVerifierTest {
         assertTrue(RepositoryPathRules.matchesAnyPrefix("themes/common/layer_animating_icons/com.android.deskclock/config.xml", prefixes))
         assertTrue(RepositoryPathRules.matchesAnyPrefix("addition/mtz/description.xml", prefixes))
         assertFalse(RepositoryPathRules.matchesAnyPrefix("themes/flyme10/icons/android.png", prefixes))
+        assertFalse(RepositoryPathRules.matchesAnyPrefix("themes/Hyper/layer_animating_icons/com.android.settings/config.xml", prefixes))
+
+        val backportPrefixes = RepositoryPathRules.requiredPrefixes(
+            repoThemeId = "HyperOS4",
+            restoreClassicSystemDynamicIcons = true,
+        )
+        assertTrue(RepositoryPathRules.matchesAnyPrefix("themes/Hyper/layer_animating_icons/com.android.settings/config.xml", backportPrefixes))
+        assertFalse(
+            "Classic backport must NOT pull HyperOS 1 static icons",
+            RepositoryPathRules.matchesAnyPrefix("themes/Hyper/icons/com.android.settings.png", backportPrefixes),
+        )
     }
 }

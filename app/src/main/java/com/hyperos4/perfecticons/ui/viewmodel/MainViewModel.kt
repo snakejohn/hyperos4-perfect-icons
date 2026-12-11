@@ -97,6 +97,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setRestoreClassicSystemDynamicIcons(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.updateConfig { it.copy(restoreClassicSystemDynamicIcons = enabled) }
+            refreshDynamicAppsList()
+        }
+    }
+
     fun toggleDisabledDynamicPackage(pkg: String) {
         viewModelScope.launch {
             prefs.updateConfig { current ->

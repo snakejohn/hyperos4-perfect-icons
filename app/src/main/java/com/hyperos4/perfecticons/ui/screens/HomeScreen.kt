@@ -288,6 +288,25 @@ fun HomeScreen(
                 if (!config.disableAllDynamicIcons) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("补回澎湃经典系统应用退出动画", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "回迁澎湃OS 3/4 移除的设置、相机、相册、手机管家等 12 款系统退出动画，并保留澎湃OS 4 原生时钟/日历/天气",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = config.restoreClassicSystemDynamicIcons,
+                            onCheckedChange = { viewModel.setRestoreClassicSystemDynamicIcons(it) },
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

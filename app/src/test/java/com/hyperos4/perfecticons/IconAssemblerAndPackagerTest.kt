@@ -160,6 +160,10 @@ class IconAssemblerAndPackagerTest {
             assertTrue(customizeSh.contains("trusted.overlay.opaque"))
             assertTrue(customizeSh.contains("dynamic/.replace"))
             assertTrue(customizeSh.contains("dynamicicons"))
+            assertTrue(customizeSh.contains("key_miui_mod_icon_enable 1"))
+
+            val serviceSh = zip.getInputStream(zip.getEntry("service.sh")).bufferedReader().readText()
+            assertTrue(serviceSh.contains("key_miui_mod_icon_enable 1"))
 
             val postFs = zip.getInputStream(zip.getEntry("post-fs-data.sh")).bufferedReader().readText()
             assertTrue(postFs.contains("/data/user/0/com.xiaomi.market/files/miui_mod_icons"))
@@ -176,5 +180,54 @@ class IconAssemblerAndPackagerTest {
                 assertNotNull(inner.getEntry("res/drawable-xxhdpi/com.demo.thirdparty/0.png"))
             }
         }
+    }
+
+    @Test
+    fun `restoreClassicSystemDynamicIcons backports missing system animations while keeping HyperOS4 native ones on top`() = runTest {
+        val repoCache = tempFolder.newFolder("repo_cache_backport")
+        File(repoCache, "icons").mkdirs()
+        File(repoCache, "themes/Hyper/layer_animating_icons/com.android.settings/config.xml").apply {
+            parentFile?.mkdirs()
+            writeText("<ClassicSettingsAnim/>")
+        }
+        File(repoCache, "themes/Hyper/layer_animating_icons/com.android.calendar/config.xml").apply {
+            parentFile?.mkdirs()
+            writeText("<ClassicCalendarAnim/>")
+        }
+        File(repoCache, "themes/HyperOS4/layer_animating_icons/com.android.calendar/config.xml").apply {
+            parentFile?.mkdirs()
+            writeText("<HyperOs4NativeCalendarAnim/>")
+        }
+
+        val disabledCfg = BuildConfigState(
+            stylePreset = HyperOs4StylePreset.HYPEROS4_STANDARD,
+            restoreClassicSystemDynamicIcons = false,
+        )
+        val defaultAssembled = IconAssembler(highlightEngine = null).assemble(
+            repoCacheDir = repoCache,
+            workRootDir = File(tempFolder.root, "work_default"),
+            config = disabledCfg,
+        )
+        assertFalse(File(defaultAssembled.iconContentDir, "layer_animating_icons/com.android.settings").exists())
+        assertEquals(
+            "<HyperOs4NativeCalendarAnim/>",
+            File(defaultAssembled.iconContentDir, "layer_animating_icons/com.android.calendar/config.xml").readText(),
+        )
+
+        val enabledCfg = disabledCfg.copy(restoreClassicSystemDynamicIcons = true)
+        val backportAssembled = IconAssembler(highlightEngine = null).assemble(
+            repoCacheDir = repoCache,
+            workRootDir = File(tempFolder.root, "work_backport"),
+            config = enabledCfg,
+        )
+        assertEquals(
+            "<ClassicSettingsAnim/>",
+            File(backportAssembled.iconContentDir, "layer_animating_icons/com.android.settings/config.xml").readText(),
+        )
+        assertEquals(
+            "HyperOS 4 native dynamic icon must override classic backport when both exist",
+            "<HyperOs4NativeCalendarAnim/>",
+            File(backportAssembled.iconContentDir, "layer_animating_icons/com.android.calendar/config.xml").readText(),
+        )
     }
 }

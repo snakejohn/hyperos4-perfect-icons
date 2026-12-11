@@ -208,6 +208,7 @@ data class BuildConfigState(
     val maskProfile: HyperOs4MaskProfile = HyperOs4MaskProfile.HYPEROS4_OFFICIAL,
     val highlightPolicy: HighlightLayerPolicy = HighlightLayerPolicy.NATIVE_PASSTHROUGH,
     val highlightParams: HighlightParams = HighlightParams(),
+    val restoreClassicSystemDynamicIcons: Boolean = false,
     val disableAllDynamicIcons: Boolean = false,
     val disabledDynamicPackages: Set<String> = emptySet(),
     val customIconsTreeUri: String? = null,

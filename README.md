@@ -16,7 +16,9 @@
    - 对齐澎湃OS 4 `MiuiHome` (`libapp.so`) 硬编码读取的 `/product/media/theme/miui_mod_icons/` 与 `/product/media/theme/default/`；
    - 同时通过 `.replace`、`REPLACE` 与 KernelSU OverlayFS `trusted.overlay.opaque` 屏蔽原厂 `miui_mod_icons/dynamic`；
    - 在 `post-fs-data.sh` 中新增封堵澎湃OS 4 `miui-framework.jar` 新引入的 `/data/user/0/com.xiaomi.market/files/miui_mod_icons/` 应用商店云端“牛皮癣”图标覆盖路径。
-5. **安全镜像加速与零配额更新检查**：
+5. **补回澎湃经典系统应用退出动画 & 自动修复官改 ROM 动态图标开关**：
+   - 针对澎湃OS 3/4 官方将系统 MAML 动态图标从 17 款缩减至 5 款（移除设置、相机、相册、文件管理、手机管家、笔记、浏览器、短信、录音机、拨号等退出动画）以及部分第三方官改 ROM 默认置零 `key_miui_mod_icon_enable` 的问题，提供一键开关按需回迁经典系统应用退出动画，并在保留澎湃OS 4 原生 5 款动态图标优先级的同时，在 Root 模块 `customize.sh` / `service.sh` 中自动开启 `key_miui_mod_icon_enable=1`。
+6. **安全镜像加速与零配额更新检查**：
    - 内置官方直连、代理镜像与 jsDelivr CDN 引用形态切换；**严格保证 GitHub Token 仅发送至官方域名，绝不泄露给第三方镜像**；无令牌时优先走零 API 配额的 Atom Feed 检查更新与拉取提交记录。
 
 ## 构建与测试

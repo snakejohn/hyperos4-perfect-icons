@@ -59,6 +59,15 @@ class IconAssembler(
         }
         copyDirectoryMerge(baseIconsDir, drawableDir)
 
+        // Step 1.5: 可选补回澎湃经典 17 款系统应用退出动态图标（先铺底，后续由 HyperOS4 原生 5 款动态图标覆盖，兼顾原生新视觉与设置/相机/相册退出动画）
+        if (config.restoreClassicSystemDynamicIcons && !config.disableAllDynamicIcons) {
+            val classicSysDynamic = File(repoCacheDir, "themes/Hyper/layer_animating_icons")
+            if (classicSysDynamic.isDirectory) {
+                onStageMessage("补回澎湃经典系统应用退出动态图标…")
+                copyDirectoryMerge(classicSysDynamic, dynamicDir.apply { mkdirs() })
+            }
+        }
+
         // Step 2: 应用所选澎湃OS 4/3/Classic 主题覆盖
         config.stylePreset.repoThemeId?.let { themeId ->
             require(themeId.matches(Regex("[A-Za-z0-9_-]+"))) { "非法的主题标识: $themeId" }

@@ -74,16 +74,24 @@ data class SyncDiffPlan(
  * 仓库路径合法性与按主题范围过滤规则（防御路径穿越与空字符注入）
  */
 object RepositoryPathRules {
+    const val CLASSIC_SYSTEM_DYNAMIC_PREFIX = "themes/Hyper/layer_animating_icons/"
+
     fun isValidRepoPath(path: String): Boolean {
         if (path.isEmpty() || path.startsWith('/') || path.contains('\\') || '\u0000' in path) return false
         return path.split('/').all { seg -> seg.isNotEmpty() && seg != "." && seg != ".." }
     }
 
-    fun requiredPrefixes(repoThemeId: String?): List<String> = buildList {
+    fun requiredPrefixes(
+        repoThemeId: String?,
+        restoreClassicSystemDynamicIcons: Boolean = false,
+    ): List<String> = buildList {
         add("icons/")
         if (!repoThemeId.isNullOrBlank()) {
             require(repoThemeId.matches(Regex("[A-Za-z0-9_-]+"))) { "非法的主题目录名: $repoThemeId" }
             add("themes/$repoThemeId/")
+        }
+        if (restoreClassicSystemDynamicIcons && repoThemeId != "Hyper") {
+            add(CLASSIC_SYSTEM_DYNAMIC_PREFIX)
         }
         add("themes/common/")
         add("addition/mtz/")
@@ -182,23 +190,41 @@ class GitHubIconRepository(
         const val DEFAULT_BRANCH = "main"
         private const val MAX_RETRY_PER_FILE = 3
 
+        private const val BACKPORT_DYN_SYNC_KEY = "_backport_hyper_dyn_"
+
         private val KNOWN_DYNAMIC_APP_LABELS = mapOf(
             "com.android.calendar" to "系统日历 (com.android.calendar)",
             "com.xiaomi.calendar" to "小米日历 (com.xiaomi.calendar)",
             "com.android.deskclock" to "时钟 (com.android.deskclock)",
             "com.miui.weather2" to "天气 (com.miui.weather2)",
             "com.miui.player" to "小米音乐 (com.miui.player)",
+            "com.android.settings" to "系统设置 · 经典退出动画 (com.android.settings)",
+            "com.android.camera" to "相机 · 经典退出动画 (com.android.camera)",
+            "com.miui.gallery" to "小米相册 · 经典退出动画 (com.miui.gallery)",
+            "com.android.fileexplorer" to "文件管理 · 经典退出动画 (com.android.fileexplorer)",
+            "com.mi.android.globalFileexplorer" to "国际版文件管理 (com.mi.android.globalFileexplorer)",
+            "com.miui.securitycenter" to "手机管家 · 经典退出动画 (com.miui.securitycenter)",
+            "com.miui.notes" to "笔记 · 经典退出动画 (com.miui.notes)",
+            "com.android.browser" to "浏览器 · 经典退出动画 (com.android.browser)",
+            "com.mi.globalbrowser" to "国际版浏览器 (com.mi.globalbrowser)",
+            "com.android.mms" to "短信 · 经典退出动画 (com.android.mms)",
+            "com.android.soundrecorder" to "录音机 · 经典退出动画 (com.android.soundrecorder)",
+            "com.android.contacts.activities.TwelveKeyDialer" to "电话拨号 · 经典退出动画 (TwelveKeyDialer)",
             "com.miui.compass" to "指南针 (com.miui.compass)",
-            "com.miui.gallery" to "小米相册 (com.miui.gallery)",
-            "com.miui.notes" to "笔记 (com.miui.notes)",
             "com.miui.calculator" to "计算器 (com.miui.calculator)",
-            "com.miui.securitycenter" to "手机管家 (com.miui.securitycenter)",
-            "com.android.settings" to "系统设置 (com.android.settings)",
-            "com.android.fileexplorer" to "文件管理 (com.android.fileexplorer)",
-            "com.android.camera" to "相机 (com.android.camera)",
             "com.android.thememanager" to "主题壁纸 (com.android.thememanager)",
-            "com.xiaomi.market" to "小米应用商店 (com.xiaomi.market)",
-            "com.xiaomi.smarthome" to "米家 (com.xiaomi.smarthome)",
+            "com.tencent.mm" to "微信 (com.tencent.mm)",
+            "com.tencent.mobileqq" to "QQ (com.tencent.mobileqq)",
+            "com.tencent.minihd.qq" to "QQ HD (com.tencent.minihd.qq)",
+            "com.netease.cloudmusic" to "网易云音乐 (com.netease.cloudmusic)",
+            "com.tencent.qqmusic" to "QQ音乐 (com.tencent.qqmusic)",
+            "com.apple.android.music" to "Apple Music (com.apple.android.music)",
+            "com.hihonor.cloudmusic" to "荣耀音乐 (com.hihonor.cloudmusic)",
+            "com.autonavi.minimap" to "高德地图 (com.autonavi.minimap)",
+            "com.baidu.BaiduMap" to "百度地图 (com.baidu.BaiduMap)",
+            "org.telegram.messenger" to "Telegram (org.telegram.messenger)",
+            "org.telegram.messenger.web" to "Telegram Web版 (org.telegram.messenger.web)",
+            "com.android.vending.AssetBrowserActivity" to "Google Play 商店",
         )
     }
 
@@ -224,7 +250,9 @@ class GitHubIconRepository(
     ): Triple<String, String, String>? = withContext(Dispatchers.IO) {
         val resolver = GitHubEndpointResolver(config, repoOwner, repoName)
         val requiredThemeKey = config.stylePreset.repoThemeId ?: "_pure_"
-        val themeAlreadySynced = requiredThemeKey in currentIndex.syncedThemes
+        val backportSatisfied = !config.restoreClassicSystemDynamicIcons ||
+            BACKPORT_DYN_SYNC_KEY in currentIndex.syncedThemes
+        val themeAlreadySynced = requiredThemeKey in currentIndex.syncedThemes && backportSatisfied
 
         if (config.githubToken.isBlank()) {
             val atomEntries = runCatching { fetchAtomEntries(resolver) }.getOrNull()
@@ -275,6 +303,9 @@ class GitHubIconRepository(
         if (!File(root, "addition/transform_config2.xml").isFile) return false
         val themeId = config.stylePreset.repoThemeId
         if (!themeId.isNullOrBlank() && !File(root, "themes/$themeId").isDirectory) return false
+        if (config.restoreClassicSystemDynamicIcons && !File(root, "themes/Hyper/layer_animating_icons").isDirectory) {
+            return false
+        }
         return true
     }
 
@@ -310,7 +341,10 @@ class GitHubIconRepository(
             throw IOException("GitHub 返回的文件树被截断 (truncated=true)，为保证缓存完整性已中止清理")
         }
 
-        val activePrefixes = RepositoryPathRules.requiredPrefixes(config.stylePreset.repoThemeId)
+        val activePrefixes = RepositoryPathRules.requiredPrefixes(
+            repoThemeId = config.stylePreset.repoThemeId,
+            restoreClassicSystemDynamicIcons = config.restoreClassicSystemDynamicIcons,
+        )
         val relevantBlobs = treeResp.tree.filter { entry ->
             entry.type == "blob" &&
                 RepositoryPathRules.isValidRepoPath(entry.path) &&
@@ -428,10 +462,14 @@ class GitHubIconRepository(
         }
 
         val themeKey = config.stylePreset.repoThemeId ?: "_pure_"
+        val addedKeys = buildSet {
+            add(themeKey)
+            if (config.restoreClassicSystemDynamicIcons) add(BACKPORT_DYN_SYNC_KEY)
+        }
         val syncedThemes = if (previousIndex.commitSha == plan.targetCommitSha) {
-            previousIndex.syncedThemes + themeKey
+            previousIndex.syncedThemes + addedKeys
         } else {
-            setOf(themeKey)
+            addedKeys
         }
 
         LocalCacheIndex(
@@ -502,6 +540,11 @@ class GitHubIconRepository(
         config.stylePreset.repoThemeId?.let { themeId ->
             val themeDyn = File(root, "themes/$themeId/layer_animating_icons")
             themeDyn.listFiles()?.filter { it.isDirectory }?.forEach { pkgs.add(it.name) }
+        }
+
+        if (config.restoreClassicSystemDynamicIcons) {
+            val backportDyn = File(root, "themes/Hyper/layer_animating_icons")
+            backportDyn.listFiles()?.filter { it.isDirectory }?.forEach { pkgs.add(it.name) }
         }
 
         if (pkgs.isEmpty()) {

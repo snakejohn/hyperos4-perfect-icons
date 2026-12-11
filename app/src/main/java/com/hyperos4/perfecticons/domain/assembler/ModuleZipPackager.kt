@@ -55,6 +55,7 @@ class ModuleZipPackager {
             writeTextEntry(zos, "module.prop", buildModuleProp(config, versionTag, versionCode))
             writeTextEntry(zos, "customize.sh", buildCustomizeSh(config))
             writeTextEntry(zos, "post-fs-data.sh", buildPostFsDataSh(config))
+            writeTextEntry(zos, "service.sh", buildServiceSh())
             buildSystemProp(config)?.let { sysProp ->
                 writeTextEntry(zos, "system.prop", sysProp)
             }
@@ -175,6 +176,7 @@ class ModuleZipPackager {
         appendLine("unzip -oj \"\$ZIPFILE\" \"addons/*\" -d \"\$MODPATH/\$MEDIAPATH/theme/default/\" 2>/dev/null || true")
         appendLine("unzip -oj \"\$ZIPFILE\" module.prop -d \"\$MODPATH/\" >&2")
         appendLine("unzip -oj \"\$ZIPFILE\" post-fs-data.sh -d \"\$MODPATH/\" >&2")
+        appendLine("unzip -oj \"\$ZIPFILE\" service.sh -d \"\$MODPATH/\" 2>/dev/null || true")
         appendLine("unzip -oj \"\$ZIPFILE\" system.prop -d \"\$MODPATH/\" 2>/dev/null || true")
         appendLine()
         appendLine("# 写入最小合法空 ZIP 覆盖原厂 dynamicicons，避免与完美图标动态层冲突")
@@ -192,9 +194,19 @@ class ModuleZipPackager {
         appendLine("fi")
         appendLine()
         appendLine("ui_print \"- 正在清理澎湃OS 4 图标与桌面包缓存…\"")
+        appendLine("settings put system key_miui_mod_icon_enable 1 2>/dev/null || true")
         appendLine("rm -rf /data/system/package_cache/* 2>/dev/null || true")
         appendLine("rm -rf /data/system/theme_magic/customized_icons/* 2>/dev/null || true")
         appendLine("ui_print \"√ 安装完成！重启设备后即可生效（若未刷新请在主题壁纸重选一次默认图标）\"")
+    }
+
+    private fun buildServiceSh(): String = buildString {
+        appendLine("#!/system/bin/sh")
+        appendLine("# 确保官改/移植包开机后自动启用系统完美图标修饰开关")
+        appendLine("until [ \"\$(getprop sys.boot_completed)\" = \"1\" ]; do")
+        appendLine("  sleep 3")
+        appendLine("done")
+        appendLine("settings put system key_miui_mod_icon_enable 1 2>/dev/null || true")
     }
 
     private fun buildPostFsDataSh(config: BuildConfigState): String = buildString {

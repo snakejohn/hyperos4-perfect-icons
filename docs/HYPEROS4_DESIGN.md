@@ -37,4 +37,7 @@
 - **KernelSU / Magisk / APatch 模块（`ModuleZipPackager`）**：
   - 模块副本将单张 `<pkg>.png` 抽离至 `miui_mod_icons/`，内层 `icons` 与 22 字节空 ZIP `dynamicicons` 安装至 `$MEDIAPATH/theme/default/`；
   - 同时写入 `REPLACE`、`.replace` 与 `setfattr -n trusted.overlay.opaque -v y` 屏蔽原厂 `miui_mod_icons/dynamic`；
-  - `post-fs-data.sh` 同时锁定 `download_icon`、`cache/icons` 与澎湃OS 4 新增的 `files/miui_mod_icons`。
+  - `post-fs-data.sh` 同时锁定 `download_icon`、`cache/icons` 与澎湃OS 4 新增的 `files/miui_mod_icons`；
+  - `customize.sh` 与 `service.sh` 自动写入 `settings put system key_miui_mod_icon_enable 1`，修复部分第三方官改 ROM 默认关闭桌面完美/动态图标渲染的问题。
+- **经典系统应用退出动画可选回迁（`restoreClassicSystemDynamicIcons`）**：
+  - 开启后仅增量同步 `themes/Hyper/layer_animating_icons/`（不拉取澎湃OS 1 静态图标），在装配阶段先注入经典系统 MAML 动画，再以 `themes/HyperOS4/layer_animating_icons/` 覆盖顶层，既补回设置、相机、相册、手机管家等 12 款系统退出回弹动画，又完整保留澎湃OS 4 原生时钟、天气、日历与音乐动态图标。

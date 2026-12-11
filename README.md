@@ -1,5 +1,8 @@
 # 小米澎湃OS 4 完美图标计划（hyperos4-perfect-icons）
 
+> [!WARNING]
+> **项目已归档（Archived）**：目前已有更成熟的替代项目，本仓库现已归档并设为只读（Read-only）停止维护，仅保留现有代码与文档供参考。原有开源致谢与上游项目链接保留在下方。
+
 基于 [purainity/miui-perfect-icons](https://github.com/purainity/miui-perfect-icons) 的无服务端单机装配理念，并结合 **Xiaomi 14 Ultra（澎湃OS 4 `OS4.0.2.0.XNACNXM` · Android 17 · KernelSU）实机提取样本逆向校准** 的澎湃OS 4 专属完美图标客户端。
 
 ## 澎湃OS 4 实机校准与相对上游的核心修复
